@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Location API Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+            display: block;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .loading {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        .input-group input {
+            flex: 1;
+        }
+        .input-group button {
+            width: auto;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 IP Location API Test</h1>
+        
+        <button onclick="getMyLocation()">Get My Location (Auto-detect IP)</button>
+        
+        <div class="input-group">
+            <input type="text" id="ipInput" placeholder="Enter IP address (e.g., 8.8.8.8)" value="8.8.8.8">
+            <button onclick="getSpecificLocation()">Get Location</button>
+        </div>
+        
+        <button onclick="testHealthCheck()">Test Health Check</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        
+        function showResult(data, isSuccess = true, isLoading = false) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = JSON.stringify(data, null, 2);
+            resultDiv.className = 'result';
+            
+            if (isLoading) {
+                resultDiv.classList.add('loading');
+            } else if (isSuccess) {
+                resultDiv.classList.add('success');
+            } else {
+                resultDiv.classList.add('error');
+            }
+        }
+        
+        async function getMyLocation() {
+            showResult('Loading your location...', true, true);
+            
+            try {
+                const response = await fetch(`${API_BASE}/location`);
+                const data = await response.json();
+                showResult(data, data.success);
+            } catch (error) {
+                showResult({
+                    success: false,
+                    error: 'Failed to fetch location',
+                    details: error.message
+                }, false);
+            }
+        }
+        
+        async function getSpecificLocation() {
+            const ip = document.getElementById('ipInput').value.trim();
+            
+            if (!ip) {
+                showResult({
+                    success: false,
+                    error: 'Please enter an IP address'
+                }, false);
+                return;
+            }
+            
+            showResult(`Loading location for ${ip}...`, true, true);
+            
+            try {
+                const response = await fetch(`${API_BASE}/location/${ip}`);
+                const data = await response.json();
+                showResult(data, data.success);
+            } catch (error) {
+                showResult({
+                    success: false,
+                    error: 'Failed to fetch location',
+                    details: error.message
+                }, false);
+            }
+        }
+        
+        async function testHealthCheck() {
+            showResult('Checking API health...', true, true);
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                showResult(data, data.success);
+            } catch (error) {
+                showResult({
+                    success: false,
+                    error: 'Health check failed',
+                    details: error.message
+                }, false);
+            }
+        }
+        
+        // Auto-load user's location on page load
+        window.addEventListener('load', getMyLocation);
+    </script>
+</body>
+</html>
